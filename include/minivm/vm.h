@@ -39,8 +39,8 @@ typedef struct {
 	uint16_t return_stack[STACK_SIZE];
 
 	uint16_t pc;
-	uint16_t data_sp;
-	uint16_t return_sp;
+	uint16_t data_stack_depth;
+	uint16_t return_stack_depth;
 
 	minivm_status status;
 	uint16_t trap_pc;
