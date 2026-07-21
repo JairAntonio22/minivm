@@ -1,6 +1,11 @@
 # Prerequisites
 *.d
 
+# Generated build and editor metadata
+/.cache/
+/build/
+/compile_commands.json
+
 # Object files
 *.o
 *.ko
