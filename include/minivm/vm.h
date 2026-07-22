@@ -43,7 +43,6 @@ typedef struct {
 	uint16_t return_stack_depth;
 
 	minivm_status status;
-	uint16_t trap_pc;
 
 	uint64_t timer_epoch_ms;
 

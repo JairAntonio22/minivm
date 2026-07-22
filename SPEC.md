@@ -195,7 +195,6 @@ The VM state is an abstract data type containing:
 | Return stack | Stack of at most 256 unsigned 16-bit addresses |
 | PC           | Unsigned 16-bit address               |
 | Status       | Unsigned 16-bit status register       |
-| Trap PC      | Unsigned 16-bit address               |
 | Timer epoch  | Monotonic-time value                  |
 | Host         | Host interface defined in section 11  |
 
@@ -237,11 +236,6 @@ The defined status values are:
 
 The VM is active only when status is `ACTIVE`. It terminated successfully only when status is
 `HALTED`. It is trapped when status is in the trap range.
-
-### 9.2 Trap PC
-
-Trap PC contains the address of the instruction that caused the current trap.
-It is meaningful only when status is in the trap range.
 
 ---
 
@@ -430,8 +424,7 @@ At VM initialization:
 2. Both stacks MUST be empty.
 3. The program counter MUST be set to `0x0100`.
 4. Status MUST be set to `ACTIVE`.
-5. Trap PC MUST be set to `0x0000`.
-6. Timer epoch MUST correspond to initialization time.
+5. Timer epoch MUST correspond to initialization time.
 
 The program image is loaded after initialization.
 
@@ -695,14 +688,24 @@ Undefined opcodes MUST NOT behave as `NOP`.
 The VM MUST behave equivalently to:
 
 ```text
-verify pc is executable
-fetch opcode
-advance pc
-fetch immediate operands
-execute instruction
+instruction_pc = pc
+verify instruction_pc is executable
+fetch opcode without changing pc
+fetch and validate immediate operands without changing pc
+validate all instruction preconditions
+execute the instruction and commit its state changes
 ```
 
-Immediate operands MUST be fully validated before the instruction mutates visible VM state.
+Instruction execution is transactional. Before a successful commit, an instruction MUST NOT mutate
+visible VM state.
+
+For a successfully completed instruction that does not alter control flow, `PC` MUST be set to the
+address immediately following that instruction. A successful jump, call or return MUST instead set
+`PC` to its specified destination.
+
+If any fetch or validation step traps, `PC` MUST remain equal to `instruction_pc`. The data stack,
+return stack, memory and device state MUST remain unchanged. Only the trap state described in
+section 36 may change.
 
 ---
 
@@ -736,7 +739,7 @@ Binary-loading errors are host application errors, not VM traps.
 A trap MUST:
 
 1. Stop VM execution.
-2. Set Trap PC to the address of the failing instruction.
+2. Leave PC at the address of the failing instruction.
 3. Set status to the corresponding machine-readable trap value.
 4. Allow the host application to print a diagnostic.
 5. Produce process exit status `2` in the SDL executable.
@@ -1524,6 +1527,9 @@ Tests MUST verify as applicable:
 * return-stack behavior;
 * halt behavior;
 * trap behavior.
+
+Tests for trapping instructions MUST verify that `PC` remains at the failing instruction and that
+the instruction does not partially mutate stacks, memory or device state.
 
 ---
 
